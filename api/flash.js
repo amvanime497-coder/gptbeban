@@ -89,6 +89,13 @@ module.exports = async (req, res) => {
     if (/^fs:/.test(q.id || '')) { m = { AA: q.id.slice(3) }; }
     else m = await findMatch(q);
     const id = m.AA;
+    if (q.probe) {
+      const out = {};
+      for (const k of ['df_lu_1_', 'df_li_1_', 'df_lc_1_', 'df_ld_1_', 'df_ln_1_', 'df_ls_1_', 'df_lp_1_', 'df_pl_1_', 'df_fo_1_', 'df_pr_1_', 'dc_1_', 'df_hh_1_', 'df_os_1_']) {
+        try { const t = await feed(k + id); out[k] = t.length + ' | ' + t.slice(0, 350); } catch (e) { out[k] = 'x ' + e.message; }
+      }
+      res.status(200).json(out); return;
+    }
     const [li, su, st] = await Promise.allSettled([lineupFeed(id), feed('df_sui_1_' + id), feed('df_st_1_' + id)]);
     if (q.debug) { res.status(200).json({ match: { AA: m.AA, AE: m.AE, AF: m.AF, AB: m.AB, AC: m.AC, lg: m.lg }, lineups: li.value ? { feed: li.value.p, raw: li.value.t.slice(0, 4000) } : String(li.reason), incidents: su.value ? su.value.slice(0, 1500) : String(su.reason) }); return; }
     const now = Date.now(), ko = (+m.AD || 0) * 1000, ab = String(m.AB || '');
