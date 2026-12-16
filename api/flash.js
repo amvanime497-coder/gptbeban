@@ -23,7 +23,7 @@ const same = (a, b) => !!a && !!b && (a === b || (Math.min(a.length, b.length) >
 const hit = (n, ...names) => names.some(v => same(norm(v), n));
 
 async function findMatch(q) {
-  const home = norm(q.home), away = norm(q.away), at = +q.at || Date.now();
+  const home = norm(q.home), away = norm(q.away), at = +q.at || Date.now(), want = /^fs:/.test(q.id || '') ? q.id.slice(3) : '';
   const rs = await Promise.allSettled([0, -1, 1].map(d => feed(`f_1_${d}_7_en_1`)));
   if (rs.every(r => r.status === 'rejected')) throw new Error('daftar laga Flashscore: ' + rs[0].reason.message);
   let best = null, bd = 1e18;
@@ -33,8 +33,8 @@ async function findMatch(q) {
     for (const o of recs(r.value)) {
       if (o.ZA) { lg = o.ZA; continue; }
       if (!o.AA || !o.AE) continue;
-      const ok = (hit(home, o.AE, o.WM) && hit(away, o.AF, o.WN)) || (hit(home, o.AF, o.WN) && hit(away, o.AE, o.WM));
-      const dt = Math.abs((+o.AD || 0) * 1000 - at);
+      const ok = want ? o.AA === want : (hit(home, o.AE, o.WM) && hit(away, o.AF, o.WN)) || (hit(home, o.AF, o.WN) && hit(away, o.AE, o.WM));
+      const dt = want ? 0 : Math.abs((+o.AD || 0) * 1000 - at);
       if (ok && dt < 36e5 * 18 && dt < bd) { best = { ...o, lg, swap: !(hit(home, o.AE, o.WM)) }; bd = dt; }
     }
   }
@@ -86,8 +86,7 @@ module.exports = async (req, res) => {
   const q = req.query || Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   try {
     let m;
-    if (/^fs:/.test(q.id || '')) { m = { AA: q.id.slice(3) }; }
-    else m = await findMatch(q);
+    try { m = await findMatch(q); } catch (e) { if (/^fs:/.test(q.id || '')) m = { AA: q.id.slice(3) }; else throw e; }
     const id = m.AA;
     if (q.probe) {
       const out = {};
