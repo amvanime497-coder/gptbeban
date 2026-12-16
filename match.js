@@ -75,10 +75,17 @@ function srvDebug(){
   return `<p class="muted small">Data blog terbaca: ${b.length} laga, ${b.filter(r=>r.v&&r.v.length).length} punya server.${b.length?'':' Alasan: '+esc(typeof sheetWhy!=='undefined'&&sheetWhy||'masih memuat…')}</p>`
     + (rows.length?`<ul class="muted small">${rows.map(r=>`<li>${esc(r.t)} — ${r.v?r.v.length:0} server</li>`).join('')}</ul>`:'');
 }
+/* Daftar server laga ini; kalau laga belum ada di blog, pakai link blog Tasriadi (per laga/liga/halaman utama) sebagai pilihan */
+function srvList(x){
+  let list = []; try{ list = serversOf(x) || []; }catch(e){}
+  if(list.length) return list;
+  let u = ''; try{ u = linkOf(x) || ''; }catch(e){}
+  return u ? [{n:'Link Tasriadi (blog)', u}] : [];
+}
 function renderSrv(){ try{ renderSrv0(); }catch(e){ console.error('renderSrv', e); } }
 function renderSrv0(){
   const el = $('#msrv'), pl = $('#mplayer'), x = matchX; if(!el || !x) return;
-  let list = []; try{ list = serversOf(x) || []; }catch(e){ list = []; }
+  const list = srvList(x), fromBlog = (()=>{ try{ return (serversOf(x)||[]).length>0; }catch(e){ return false; } })();
   const live = matchLast ? matchLast.state==='in' : isLive(x);
   const key = JSON.stringify(list.map(v=>v.u))+((typeof SHEET_MATCHES!=='undefined'&&SHEET_MATCHES.length)||0);
   if(el.dataset.k===key) return; el.dataset.k = key;
@@ -87,11 +94,12 @@ function renderSrv0(){
   if(pl){ pl.hidden = !list.length; if(!pl.hidden && !pl.dataset.on){ pl.dataset.on = '1'; pl.innerHTML = '<div class="mph">⚠️ Silakan pilih server yang tersedia di bawah ini ⚠️</div>'; } }
   el.innerHTML = list.length
     ? `<h2>Pilih server</h2><div class="srv-list">${list.map((v,i)=>`<button class="srv-i msrv-i${pl&&pl.dataset.cur==i?' on':''}" data-i="${i}"><span class="srv-n">${i+1}</span>${esc(v.n)}</button>`).join('')}</div>`
-    : `<p class="muted small">Server untuk laga ini belum ada di blog.${live?'':' Biasanya muncul menjelang kickoff.'}</p>${srvDebug()}`;
+    : `<p class="muted small">Link untuk laga ini belum tersedia.${live?'':' Biasanya muncul menjelang kickoff.'}</p>`;
+  if(list.length && !fromBlog) el.insertAdjacentHTML('beforeend', `<p class="muted small">Server khusus laga ini belum ada di blog, jadi dipakai link blog Tasriadi. Pilih lalu layar akan tampil di atas.</p>`);
 }
 /* Pilih server: selalu coba putar di iframe halaman ini, tanpa membuka tab baru. */
 function playServer(i){
-  const x = matchX, v = x && serversOf(x)[i], pl = $('#mplayer'); if(!v || !pl) return;
+  const x = matchX, v = x && srvList(x)[i], pl = $('#mplayer'); if(!v || !pl) return;
   let url; try { url = new URL(v.u, location.href); } catch(e) { return; }
   if(!['http:','https:'].includes(url.protocol)) return;
   if(pl.dataset.cur===String(i)) return;
