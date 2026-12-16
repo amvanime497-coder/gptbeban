@@ -5,8 +5,7 @@ let matchSrv = null, matchX = null;
 let matchTimer = null, matchTick = null, matchToken = 0, matchGo = null, matchLast = null, matchSkew = 0;
 
 /* slug liga untuk sumber cadangan: dari laga itu sendiri, atau dicari lewat nama liga di FEEDS */
-const CUP_SLUG = {'Carabao Cup':'soccer/eng.league_cup','FA Cup':'soccer/eng.fa','Community Shield':'soccer/eng.charity','Copa del Rey':'soccer/esp.copa_del_rey','Supercopa de España':'soccer/esp.super_cup','Coppa Italia':'soccer/ita.coppa_italia','Supercoppa Italiana':'soccer/ita.super_cup','DFB Pokal':'soccer/ger.dfb_pokal','Franz Beckenbauer Supercup':'soccer/ger.super_cup','Coupe de France':'soccer/fra.coupe_de_france','Trophée des Champions':'soccer/fra.super_cup'};
-function leagueOf(x){ if(x.p) return x.p; if(CUP_SLUG[x.l]) return CUP_SLUG[x.l]; try{ const f = (typeof FEEDS!=='undefined') && FEEDS.find(v=>v[0]===x.s && v[1]===x.l); return f ? f[3] : ''; }catch(e){ return ''; } }
+function leagueOf(x){ if(x.p) return x.p; try{ const f = (typeof FEEDS!=='undefined') && FEEDS.find(v=>v[0]===x.s && v[1]===x.l); return f ? f[3] : ''; }catch(e){ return ''; } }
 
 function stopMatchPoll(){ clearInterval(matchSrv); matchSrv = null; clearTimeout(matchTimer); clearInterval(matchTick); matchTimer = matchTick = null; matchLast = null; matchToken++; }
 
